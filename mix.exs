@@ -9,7 +9,7 @@ defmodule LiveVue.MixProject do
       app: :live_vue,
       version: @version,
       consolidate_protocols: Mix.env() != :test,
-      elixir: "~> 1.15",
+      elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       listeners: listeners(Mix.env()),
@@ -90,8 +90,7 @@ defmodule LiveVue.MixProject do
           "GitHub" => @repo_url
         }
       ],
-      test_coverage: [tool: ExCoveralls],
-      test_ignore_filters: [~r"/e2e/"]
+      test_coverage: [tool: ExCoveralls]
     ] ++ test_options(Mix.env())
   end
 
@@ -135,13 +134,13 @@ defmodule LiveVue.MixProject do
     ]
   end
 
-  # The e2e tests are named *.spec.exs, not *_test.exs, because the unit run (`mix test`) under
-  # Elixir 1.15, which has no test_load_filters, loads every *_test.exs under test/.
-  # Elixir 1.16+ loads only the test_pattern files that match test_load_filters.
-  defp test_options(:e2e),
-    do: [test_paths: ["test/e2e"], test_pattern: "*.spec.exs", test_load_filters: [~r"\.spec\.exs$"]]
+  # The e2e tests in test/e2e/ run only in the e2e env (`mix e2e.test`), the unit tests in the others.
+  # The e2e env's pattern skips case.ex and utils.ex, which its test_helper.exs requires.
+  defp test_options(:e2e), do: [test_paths: ["test/e2e"], test_pattern: "*_test.exs"]
 
-  defp test_options(_), do: [test_paths: ["test"]]
+  # Load filters (Mix 1.19+) win over ignore filters, so the e2e tests need excluding from both.
+  defp test_options(_),
+    do: [test_paths: ["test"], test_load_filters: [~r"^test/(?!e2e/).*_test\.exs$"], test_ignore_filters: [~r"/e2e/"]]
 
   defp elixirc_paths(:e2e), do: ["lib", "test/e2e/features"]
   defp elixirc_paths(_), do: ["lib"]
