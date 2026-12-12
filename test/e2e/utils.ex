@@ -10,18 +10,12 @@ defmodule LiveVue.E2E.Utils do
     # Use longer timeout for connection - websocket setup can take time under load
     connection_timeout = [timeout: 5000]
 
-    tasks = [
-      Task.async(fn ->
-        Expect.to_be_visible!(Locator.first(Page.locator(page, ".phx-connected")), connection_timeout)
-      end),
-      Task.async(fn -> Expect.to_have_count!(Page.locator(page, ".phx-change-loading"), 0) end),
-      Task.async(fn -> Expect.to_have_count!(Page.locator(page, ".phx-click-loading"), 0) end),
-      Task.async(fn -> Expect.to_have_count!(Page.locator(page, ".phx-submit-loading"), 0) end)
-    ]
-
+    # Takes at least 50 ms, as the timer in the JS version's Promise.all
     Process.sleep(50)
-    # The expects' own timeouts apply; await_many's 5 s default would fire first.
-    Task.await_many(tasks, :infinity)
+    Expect.to_be_visible!(Locator.first(Page.locator(page, ".phx-connected")), connection_timeout)
+    Expect.to_have_count!(Page.locator(page, ".phx-change-loading"), 0)
+    Expect.to_have_count!(Page.locator(page, ".phx-click-loading"), 0)
+    Expect.to_have_count!(Page.locator(page, ".phx-submit-loading"), 0)
   end
 
   # Execute code inside LiveView process
