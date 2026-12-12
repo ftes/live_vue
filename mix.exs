@@ -9,7 +9,7 @@ defmodule LiveVue.MixProject do
       app: :live_vue,
       version: @version,
       consolidate_protocols: Mix.env() != :test,
-      elixir: "~> 1.15",
+      elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       listeners: listeners(Mix.env()),
@@ -90,10 +90,8 @@ defmodule LiveVue.MixProject do
           "GitHub" => @repo_url
         }
       ],
-      test_coverage: [tool: ExCoveralls],
-      test_paths: ["test"],
-      test_ignore_filters: [~r"/e2e/"]
-    ]
+      test_coverage: [tool: ExCoveralls]
+    ] ++ test_options(Mix.env())
   end
 
   def cli do
@@ -136,6 +134,14 @@ defmodule LiveVue.MixProject do
     ]
   end
 
+  # The e2e tests in test/e2e/ run only in the e2e env (`mix e2e.test`), the unit tests in the others.
+  # The e2e env's pattern skips case.ex and utils.ex, which its test_helper.exs requires.
+  defp test_options(:e2e), do: [test_paths: ["test/e2e"], test_pattern: "*_test.exs"]
+
+  # Load filters (Mix 1.19+) win over ignore filters, so the e2e tests need excluding from both.
+  defp test_options(_),
+    do: [test_paths: ["test"], test_load_filters: [~r"^test/(?!e2e/).*_test\.exs$"], test_ignore_filters: [~r"/e2e/"]]
+
   defp elixirc_paths(:e2e), do: ["lib", "test/e2e/features"]
   defp elixirc_paths(_), do: ["lib"]
 
@@ -168,7 +174,8 @@ defmodule LiveVue.MixProject do
 
       # e2e dependencies
       {:bandit, "~> 1.5", only: :e2e},
-      {:phoenix_live_reload, "~> 1.2", only: :e2e}
+      {:phoenix_live_reload, "~> 1.2", only: :e2e},
+      {:playwright, "~> 1.65", hex: :playwright_ex, only: :e2e}
     ]
   end
 
@@ -178,7 +185,7 @@ defmodule LiveVue.MixProject do
       setup: ["deps.get", "cmd npm install"],
       precommit: ["test", "format", "e2e.test", "assets.test"],
       "assets.test": ["cmd npm test"],
-      "e2e.test": ["cmd npm run e2e:test"],
+      "e2e.test": ["cmd npm run e2e:build", "cmd env MIX_ENV=e2e mix test"],
       "release.patch": ["easy_publish.release patch --branch=main"],
       "release.minor": ["easy_publish.release minor --branch=main"],
       "release.major": ["easy_publish.release major --branch=main"]
